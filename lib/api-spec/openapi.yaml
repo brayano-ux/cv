@@ -66,6 +66,46 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RefineSectionResponse"
+  /cv/import:
+    post:
+      operationId: importCv
+      tags: [cv]
+      summary: Parse raw CV text into a structured CV
+      description: |
+        Takes raw CV text (e.g. pasted from a PDF or Word doc) and extracts
+        a structured CV. The AI never invents data — it only extracts what
+        is in the source text.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ImportCvRequest"
+      responses:
+        "200":
+          description: Parsed CV
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cv"
+  /cover-letter/generate:
+    post:
+      operationId: generateCoverLetter
+      tags: [cv]
+      summary: Generate a cover letter
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CoverLetterRequest"
+      responses:
+        "200":
+          description: Generated cover letter
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoverLetterResponse"
   /job-match/analyze:
     post:
       operationId: analyzeJobMatch
@@ -99,6 +139,7 @@ components:
         email: { type: string }
         phone: { type: string }
         location: { type: string }
+        photo: { type: string }
       required: [fullName, email, phone, location]
     Experience:
       type: object
@@ -199,6 +240,33 @@ components:
       properties:
         result: { type: string }
       required: [result]
+    ImportCvRequest:
+      type: object
+      properties:
+        text: { type: string }
+        language:
+          type: string
+          enum: [fr, en]
+      required: [text, language]
+    CoverLetterRequest:
+      type: object
+      properties:
+        profile: { $ref: "#/components/schemas/Cv" }
+        jobOffer: { type: string }
+        companyName: { type: string }
+        roleTitle: { type: string }
+        language:
+          type: string
+          enum: [fr, en]
+        tone:
+          type: string
+          enum: [professional, impactful, concise, friendly]
+      required: [profile, jobOffer, language, tone]
+    CoverLetterResponse:
+      type: object
+      properties:
+        letter: { type: string }
+      required: [letter]
     JobMatchRequest:
       type: object
       properties:

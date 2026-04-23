@@ -17,9 +17,12 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  CoverLetterRequest,
+  CoverLetterResponse,
   Cv,
   GenerateCvRequest,
   HealthStatus,
+  ImportCvRequest,
   JobMatchRequest,
   JobMatchResponse,
   RefineSectionRequest,
@@ -285,6 +288,182 @@ export const useRefineCvSection = <
   TContext
 > => {
   return useMutation(getRefineCvSectionMutationOptions(options));
+};
+
+/**
+ * Takes raw CV text (e.g. pasted from a PDF or Word doc) and extracts
+a structured CV. The AI never invents data — it only extracts what
+is in the source text.
+
+ * @summary Parse raw CV text into a structured CV
+ */
+export const getImportCvUrl = () => {
+  return `/api/cv/import`;
+};
+
+export const importCv = async (
+  importCvRequest: ImportCvRequest,
+  options?: RequestInit,
+): Promise<Cv> => {
+  return customFetch<Cv>(getImportCvUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(importCvRequest),
+  });
+};
+
+export const getImportCvMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof importCv>>,
+    TError,
+    { data: BodyType<ImportCvRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof importCv>>,
+  TError,
+  { data: BodyType<ImportCvRequest> },
+  TContext
+> => {
+  const mutationKey = ["importCv"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof importCv>>,
+    { data: BodyType<ImportCvRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return importCv(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ImportCvMutationResult = NonNullable<
+  Awaited<ReturnType<typeof importCv>>
+>;
+export type ImportCvMutationBody = BodyType<ImportCvRequest>;
+export type ImportCvMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Parse raw CV text into a structured CV
+ */
+export const useImportCv = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof importCv>>,
+    TError,
+    { data: BodyType<ImportCvRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof importCv>>,
+  TError,
+  { data: BodyType<ImportCvRequest> },
+  TContext
+> => {
+  return useMutation(getImportCvMutationOptions(options));
+};
+
+/**
+ * @summary Generate a cover letter
+ */
+export const getGenerateCoverLetterUrl = () => {
+  return `/api/cover-letter/generate`;
+};
+
+export const generateCoverLetter = async (
+  coverLetterRequest: CoverLetterRequest,
+  options?: RequestInit,
+): Promise<CoverLetterResponse> => {
+  return customFetch<CoverLetterResponse>(getGenerateCoverLetterUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(coverLetterRequest),
+  });
+};
+
+export const getGenerateCoverLetterMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateCoverLetter>>,
+    TError,
+    { data: BodyType<CoverLetterRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof generateCoverLetter>>,
+  TError,
+  { data: BodyType<CoverLetterRequest> },
+  TContext
+> => {
+  const mutationKey = ["generateCoverLetter"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof generateCoverLetter>>,
+    { data: BodyType<CoverLetterRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return generateCoverLetter(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type GenerateCoverLetterMutationResult = NonNullable<
+  Awaited<ReturnType<typeof generateCoverLetter>>
+>;
+export type GenerateCoverLetterMutationBody = BodyType<CoverLetterRequest>;
+export type GenerateCoverLetterMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Generate a cover letter
+ */
+export const useGenerateCoverLetter = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateCoverLetter>>,
+    TError,
+    { data: BodyType<CoverLetterRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof generateCoverLetter>>,
+  TError,
+  { data: BodyType<CoverLetterRequest> },
+  TContext
+> => {
+  return useMutation(getGenerateCoverLetterMutationOptions(options));
 };
 
 /**

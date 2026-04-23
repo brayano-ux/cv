@@ -4,6 +4,8 @@ import {
   GenerateCvBody,
   RefineCvSectionBody,
   AnalyzeJobMatchBody,
+  ImportCvBody,
+  GenerateCoverLetterBody,
 } from "@workspace/api-zod";
 
 const router: IRouter = Router();
@@ -14,7 +16,7 @@ const SYSTEM_BASE = `You are a professional CV writing assistant. Your strict ru
 - NEVER invent experiences, skills, dates, employers, certifications, or projects that are not in the provided profile.
 - You may rephrase, condense, reorder, prioritise, and translate.
 - Keep all factual data (dates, company names, degree names, locations) intact.
-- Output MUST be valid JSON conforming to the supplied schema.
+- Output MUST be valid JSON conforming to the supplied schema (when JSON is requested).
 - Quantify impact when possible using numbers ALREADY present in the user's content.`;
 
 const cvJsonSchema = {
@@ -100,12 +102,21 @@ const cvJsonSchema = {
   ],
 };
 
+function stripPhoto<T extends { identity?: { photo?: string } }>(p: T): T {
+  if (p && p.identity && p.identity.photo) {
+    const { photo: _omit, ...rest } = p.identity;
+    return { ...p, identity: rest } as T;
+  }
+  return p;
+}
+
 router.post("/cv/generate", async (req, res) => {
   const parsed = GenerateCvBody.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: parsed.error.message });
   }
   const { profile, jobOffer, language, tone } = parsed.data;
+  const sourceProfile = stripPhoto(profile);
 
   const langLabel = language === "fr" ? "French (français)" : "English";
   const toneInstruction: Record<string, string> = {
@@ -123,7 +134,7 @@ ${jobOffer ? `Adapt the CV (summary, skills order, bullet emphasis) to the follo
 Rules reminder: do NOT invent any new experience, employer, school, or skill. Only rewrite, prioritise, translate, and tighten what is supplied.
 
 Source profile JSON:
-${JSON.stringify(profile, null, 2)}
+${JSON.stringify(sourceProfile, null, 2)}
 
 Return STRICT JSON matching the schema. Keep arrays in the same order unless the job offer suggests prioritising specific skills/experiences. Bullets: 2-5 per role, action-verb led.`;
 
@@ -140,6 +151,9 @@ Return STRICT JSON matching the schema. Keep arrays in the same order unless the
     });
     const text = response.text ?? "{}";
     const cv = JSON.parse(text);
+    if (profile.identity?.photo) {
+      cv.identity = { ...cv.identity, photo: profile.identity.photo };
+    }
     return res.json(cv);
   } catch (err) {
     req.log.error({ err }, "Failed to generate CV");
@@ -192,18 +206,112 @@ Return ONLY the rewritten text, no preamble.`;
   }
 });
 
+router.post("/cv/import", async (req, res) => {
+  const parsed = ImportCvBody.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: parsed.error.message });
+  }
+  const { text, language } = parsed.data;
+  const langLabel = language === "fr" ? "French (français)" : "English";
+
+  const prompt = `Extract a structured CV from the following raw text.
+Strict rules:
+- Do NOT invent any data. If a field is missing, leave it as an empty string or empty array.
+- Preserve dates, company names, schools, locations, exactly as written.
+- Output the candidate's content in ${langLabel} when natural; otherwise keep original wording.
+- Bullets: split each role's responsibilities into separate bullet items (no leading dashes).
+
+Raw text:
+---
+${text}
+---
+
+Return STRICT JSON matching the schema.`;
+
+  try {
+    const response = await ai.models.generateContent({
+      model: MODEL,
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      config: {
+        systemInstruction: SYSTEM_BASE,
+        responseMimeType: "application/json",
+        responseSchema: cvJsonSchema as never,
+        maxOutputTokens: 8192,
+      },
+    });
+    return res.json(JSON.parse(response.text ?? "{}"));
+  } catch (err) {
+    req.log.error({ err }, "Failed to import CV");
+    return res.status(500).json({ error: "Failed to import CV" });
+  }
+});
+
+router.post("/cover-letter/generate", async (req, res) => {
+  const parsed = GenerateCoverLetterBody.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: parsed.error.message });
+  }
+  const { profile, jobOffer, companyName, roleTitle, language, tone } =
+    parsed.data;
+  const sourceProfile = stripPhoto(profile);
+  const langLabel = language === "fr" ? "French (français)" : "English";
+  const toneInstruction: Record<string, string> = {
+    professional: "polished, confident, professional",
+    impactful: "punchy, results-driven",
+    concise: "concise and direct",
+    friendly: "warm and approachable, still professional",
+  };
+
+  const prompt = `Write a cover letter in ${langLabel} for the candidate, addressed to the company hiring for the role.
+Tone: ${toneInstruction[tone]}.
+${companyName ? `Company name: ${companyName}` : ""}
+${roleTitle ? `Role: ${roleTitle}` : ""}
+
+Strict rules:
+- DO NOT invent any experience, skill, project, or fact. Use only what is in the candidate's profile.
+- Make it 3-4 short paragraphs: opening, why fit (2 concrete examples from profile mapped to the offer), motivation/closing.
+- Length: 200-300 words. No subject line, no addresses — just the letter body starting with a greeting (e.g. "Madame, Monsieur," or "Dear Hiring Manager,").
+- Use plain text, no markdown.
+
+Job offer:
+---
+${jobOffer}
+---
+
+Candidate profile:
+${JSON.stringify(sourceProfile, null, 2)}
+
+Return ONLY the letter text.`;
+
+  try {
+    const response = await ai.models.generateContent({
+      model: MODEL,
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      config: {
+        systemInstruction: SYSTEM_BASE,
+        maxOutputTokens: 4096,
+      },
+    });
+    return res.json({ letter: (response.text ?? "").trim() });
+  } catch (err) {
+    req.log.error({ err }, "Failed to generate cover letter");
+    return res.status(500).json({ error: "Failed to generate cover letter" });
+  }
+});
+
 router.post("/job-match/analyze", async (req, res) => {
   const parsed = AnalyzeJobMatchBody.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: parsed.error.message });
   }
   const { profile, jobOffer } = parsed.data;
+  const sourceProfile = stripPhoto(profile);
 
   const prompt = `Analyse how well the candidate's profile matches the job offer.
 Return JSON with: score (0-100), strengths (array of short phrases), gaps (array of short phrases — missing skills/experience), keywords (array of key terms from the offer that should appear in the CV), recommendation (one sentence).
 
 Profile:
-${JSON.stringify(profile)}
+${JSON.stringify(sourceProfile)}
 
 Job offer:
 ${jobOffer}`;

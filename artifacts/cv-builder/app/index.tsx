@@ -5,8 +5,10 @@ import React from "react";
 import { Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { LanguageToggle } from "@/components/LanguageToggle";
 import { Button, Card, EmptyState, Eyebrow } from "@/components/ui";
 import { useColors } from "@/hooks/useColors";
+import { useI18n } from "@/lib/i18n";
 import { TEMPLATES } from "@/lib/templates";
 import { useHistory } from "@/store/history";
 import { useProfile } from "@/store/profile";
@@ -17,15 +19,16 @@ export default function Home() {
   const insets = useSafeAreaInsets();
   const { profile } = useProfile();
   const { items } = useHistory();
+  const { t, lang } = useI18n();
 
   const profileComplete =
     !!profile.identity.fullName &&
     (profile.experience.length > 0 || profile.education.length > 0);
 
   const stats = [
-    { label: "Experiences", value: profile.experience.length },
-    { label: "Skills", value: profile.skills.length },
-    { label: "Generated", value: items.length },
+    { label: t.home.experiences, value: profile.experience.length },
+    { label: t.home.skills, value: profile.skills.length },
+    { label: t.home.generated, value: items.length },
   ];
 
   const webTop = Platform.OS === "web" ? 67 : 0;
@@ -41,31 +44,42 @@ export default function Home() {
         gap: 18,
       }}
     >
-      <View style={{ gap: 4 }}>
-        <Eyebrow>CV Builder</Eyebrow>
-        <Text
-          style={{
-            color: c.foreground,
-            fontFamily: "Inter_700Bold",
-            fontSize: 30,
-            letterSpacing: -0.6,
-            lineHeight: 34,
-          }}
-        >
-          Craft a CV that{"\n"}lands the role.
-        </Text>
-        <Text
-          style={{
-            color: c.mutedForeground,
-            fontFamily: "Inter_400Regular",
-            fontSize: 14,
-            lineHeight: 20,
-            marginTop: 6,
-          }}
-        >
-          Build your profile once, then tailor it to every job offer with
-          intelligent rewriting.
-        </Text>
+      <View
+        style={{
+          flexDirection: "row",
+          justifyContent: "space-between",
+          alignItems: "flex-start",
+          gap: 12,
+        }}
+      >
+        <View style={{ flex: 1, gap: 4 }}>
+          <Eyebrow>{t.home.eyebrow}</Eyebrow>
+          <Text
+            style={{
+              color: c.foreground,
+              fontFamily: "Inter_700Bold",
+              fontSize: 30,
+              letterSpacing: -0.6,
+              lineHeight: 34,
+            }}
+          >
+            {t.home.title}
+          </Text>
+          <Text
+            style={{
+              color: c.mutedForeground,
+              fontFamily: "Inter_400Regular",
+              fontSize: 14,
+              lineHeight: 20,
+              marginTop: 6,
+            }}
+          >
+            {t.home.subtitle}
+          </Text>
+        </View>
+        <View style={{ marginTop: 4 }}>
+          <LanguageToggle />
+        </View>
       </View>
 
       <View style={{ flexDirection: "row", gap: 10 }}>
@@ -108,7 +122,9 @@ export default function Home() {
             gap: 14,
           }}
         >
-          <Eyebrow>{profileComplete ? "Ready to generate" : "Step 1"}</Eyebrow>
+          <Eyebrow>
+            {profileComplete ? t.home.readyEyebrow : t.home.step1Eyebrow}
+          </Eyebrow>
           <Text
             style={{
               color: c.primaryForeground,
@@ -118,9 +134,7 @@ export default function Home() {
               lineHeight: 26,
             }}
           >
-            {profileComplete
-              ? "Tailor your CV to a job offer"
-              : "Complete your profile"}
+            {profileComplete ? t.home.readyTitle : t.home.step1Title}
           </Text>
           <Text
             style={{
@@ -131,9 +145,7 @@ export default function Home() {
               lineHeight: 19,
             }}
           >
-            {profileComplete
-              ? "Paste a job description, choose a template, and we'll rewrite your CV around it — facts intact."
-              : "Add your identity, experiences, and skills. We'll never invent anything you didn't write."}
+            {profileComplete ? t.home.readyDesc : t.home.step1Desc}
           </Text>
           <Pressable
             onPress={() => {
@@ -166,81 +178,39 @@ export default function Home() {
                 fontSize: 15,
               }}
             >
-              {profileComplete ? "Generate now" : "Build my profile"}
+              {profileComplete ? t.home.generateNow : t.home.buildProfile}
             </Text>
           </Pressable>
         </View>
       </Card>
 
       <View style={{ flexDirection: "row", gap: 10 }}>
-        <Link href="/profile" asChild>
-          <Pressable
-            style={({ pressed }) => ({
-              flex: 1,
-              backgroundColor: c.card,
-              borderColor: c.border,
-              borderWidth: 1,
-              borderRadius: c.radius,
-              padding: 16,
-              gap: 6,
-              opacity: pressed ? 0.85 : 1,
-            })}
-          >
-            <Feather name="user" size={20} color={c.primary} />
-            <Text
-              style={{
-                fontFamily: "Inter_600SemiBold",
-                fontSize: 15,
-                color: c.foreground,
-              }}
-            >
-              Profile
-            </Text>
-            <Text
-              style={{
-                fontFamily: "Inter_400Regular",
-                fontSize: 12,
-                color: c.mutedForeground,
-              }}
-            >
-              Edit your data
-            </Text>
-          </Pressable>
-        </Link>
-        <Link href="/history" asChild>
-          <Pressable
-            style={({ pressed }) => ({
-              flex: 1,
-              backgroundColor: c.card,
-              borderColor: c.border,
-              borderWidth: 1,
-              borderRadius: c.radius,
-              padding: 16,
-              gap: 6,
-              opacity: pressed ? 0.85 : 1,
-            })}
-          >
-            <Feather name="clock" size={20} color={c.primary} />
-            <Text
-              style={{
-                fontFamily: "Inter_600SemiBold",
-                fontSize: 15,
-                color: c.foreground,
-              }}
-            >
-              History
-            </Text>
-            <Text
-              style={{
-                fontFamily: "Inter_400Regular",
-                fontSize: 12,
-                color: c.mutedForeground,
-              }}
-            >
-              {items.length} version{items.length === 1 ? "" : "s"}
-            </Text>
-          </Pressable>
-        </Link>
+        <QuickLink
+          href="/profile"
+          icon="user"
+          label={t.home.profile}
+          sub={t.home.profileSub}
+        />
+        <QuickLink
+          href="/import-cv"
+          icon="upload"
+          label={t.home.importCv}
+          sub={t.home.importCvSub}
+        />
+      </View>
+      <View style={{ flexDirection: "row", gap: 10 }}>
+        <QuickLink
+          href="/history"
+          icon="clock"
+          label={t.home.history}
+          sub={t.home.historySub(items.length)}
+        />
+        <QuickLink
+          href="/tracker"
+          icon="briefcase"
+          label={t.home.tracker}
+          sub={t.home.trackerSub}
+        />
       </View>
 
       <View>
@@ -253,12 +223,12 @@ export default function Home() {
             marginTop: 6,
           }}
         >
-          Templates
+          {t.home.templates}
         </Text>
         <View style={{ gap: 10 }}>
-          {TEMPLATES.map((t) => (
+          {TEMPLATES.map((tpl) => (
             <Card
-              key={t.id}
+              key={tpl.id}
               style={{
                 flexDirection: "row",
                 alignItems: "center",
@@ -272,9 +242,9 @@ export default function Home() {
                   height: 60,
                   borderRadius: 6,
                   backgroundColor:
-                    t.id === "modernist"
+                    tpl.id === "modernist"
                       ? c.primary
-                      : t.id === "executive"
+                      : tpl.id === "executive"
                         ? c.foreground
                         : c.accent,
                 }}
@@ -287,7 +257,7 @@ export default function Home() {
                     color: c.foreground,
                   }}
                 >
-                  {t.name}
+                  {lang === "fr" ? tpl.nameFr : tpl.nameEn}
                 </Text>
                 <Text
                   style={{
@@ -296,7 +266,7 @@ export default function Home() {
                     color: c.mutedForeground,
                   }}
                 >
-                  {t.description}
+                  {lang === "fr" ? tpl.descFr : tpl.descEn}
                 </Text>
               </View>
             </Card>
@@ -305,10 +275,7 @@ export default function Home() {
       </View>
 
       {items.length === 0 ? (
-        <EmptyState
-          title="No CVs yet"
-          description="Generated CVs will appear here so you can re-use, tweak, or export them anytime."
-        />
+        <EmptyState title={t.home.noCvs} description={t.home.noCvsDesc} />
       ) : (
         <View>
           <Text
@@ -320,46 +287,48 @@ export default function Home() {
               marginTop: 6,
             }}
           >
-            Recent
+            {t.home.recent}
           </Text>
           <View style={{ gap: 10 }}>
-            {items.slice(0, 3).map((it) => (
-              <Pressable
-                key={it.id}
-                onPress={() => router.push(`/preview/${it.id}`)}
-                style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
-              >
-                <Card style={{ padding: 14 }}>
-                  <Text
-                    style={{
-                      fontFamily: "Inter_600SemiBold",
-                      fontSize: 15,
-                      color: c.foreground,
-                    }}
-                  >
-                    {it.cv.title || it.cv.identity.fullName || "Untitled CV"}
-                  </Text>
-                  <Text
-                    style={{
-                      fontFamily: "Inter_400Regular",
-                      fontSize: 12.5,
-                      color: c.mutedForeground,
-                      marginTop: 2,
-                    }}
-                  >
-                    {new Date(it.createdAt).toLocaleString()} ·{" "}
-                    {TEMPLATES.find((t) => t.id === it.template)?.name ??
-                      it.template}
-                  </Text>
-                </Card>
-              </Pressable>
-            ))}
+            {items.slice(0, 3).map((it) => {
+              const tpl = TEMPLATES.find((x) => x.id === it.template);
+              return (
+                <Pressable
+                  key={it.id}
+                  onPress={() => router.push(`/preview/${it.id}`)}
+                  style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
+                >
+                  <Card style={{ padding: 14 }}>
+                    <Text
+                      style={{
+                        fontFamily: "Inter_600SemiBold",
+                        fontSize: 15,
+                        color: c.foreground,
+                      }}
+                    >
+                      {it.cv.title || it.cv.identity.fullName || "—"}
+                    </Text>
+                    <Text
+                      style={{
+                        fontFamily: "Inter_400Regular",
+                        fontSize: 12.5,
+                        color: c.mutedForeground,
+                        marginTop: 2,
+                      }}
+                    >
+                      {new Date(it.createdAt).toLocaleString(lang)} ·{" "}
+                      {tpl ? (lang === "fr" ? tpl.nameFr : tpl.nameEn) : it.template}
+                    </Text>
+                  </Card>
+                </Pressable>
+              );
+            })}
           </View>
         </View>
       )}
 
       <Button
-        label="Start a new CV"
+        label={t.home.newCv}
         onPress={() => router.push("/generate")}
         icon={<Feather name="plus" color={c.primaryForeground} size={18} />}
         disabled={!profileComplete}
@@ -374,9 +343,59 @@ export default function Home() {
             fontFamily: "Inter_400Regular",
           }}
         >
-          Complete your profile to enable generation.
+          {t.home.completeProfileFirst}
         </Text>
       ) : null}
     </ScrollView>
+  );
+}
+
+function QuickLink({
+  href,
+  icon,
+  label,
+  sub,
+}: {
+  href: any;
+  icon: keyof typeof Feather.glyphMap;
+  label: string;
+  sub: string;
+}) {
+  const c = useColors();
+  return (
+    <Link href={href} asChild>
+      <Pressable
+        style={({ pressed }) => ({
+          flex: 1,
+          backgroundColor: c.card,
+          borderColor: c.border,
+          borderWidth: 1,
+          borderRadius: c.radius,
+          padding: 16,
+          gap: 6,
+          opacity: pressed ? 0.85 : 1,
+        })}
+      >
+        <Feather name={icon} size={20} color={c.primary} />
+        <Text
+          style={{
+            fontFamily: "Inter_600SemiBold",
+            fontSize: 15,
+            color: c.foreground,
+          }}
+        >
+          {label}
+        </Text>
+        <Text
+          style={{
+            fontFamily: "Inter_400Regular",
+            fontSize: 12,
+            color: c.mutedForeground,
+          }}
+        >
+          {sub}
+        </Text>
+      </Pressable>
+    </Link>
   );
 }

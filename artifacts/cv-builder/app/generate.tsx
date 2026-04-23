@@ -13,6 +13,7 @@ import {
 
 import { Button, Card, Chip, Eyebrow, Input, SectionHeader } from "@/components/ui";
 import { useColors } from "@/hooks/useColors";
+import { useI18n } from "@/lib/i18n";
 import { TEMPLATES } from "@/lib/templates";
 import type { Language, TemplateId, Tone } from "@/lib/types";
 import { useHistory } from "@/store/history";
@@ -23,12 +24,7 @@ const LANGS: { id: Language; label: string }[] = [
   { id: "en", label: "English" },
 ];
 
-const TONES: { id: Tone; label: string }[] = [
-  { id: "professional", label: "Professional" },
-  { id: "impactful", label: "Impactful" },
-  { id: "concise", label: "Concise" },
-  { id: "friendly", label: "Friendly" },
-];
+const TONE_IDS: Tone[] = ["professional", "impactful", "concise", "friendly"];
 
 const newId = () =>
   Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
@@ -39,8 +35,9 @@ export default function GenerateScreen() {
   const insets = useSafeAreaInsets();
   const { profile } = useProfile();
   const { add } = useHistory();
+  const { t, lang } = useI18n();
   const [jobOffer, setJobOffer] = useState("");
-  const [language, setLanguage] = useState<Language>("fr");
+  const [language, setLanguage] = useState<Language>(lang);
   const [tone, setTone] = useState<Tone>("professional");
   const [template, setTemplate] = useState<TemplateId>("atelier");
   const [matchData, setMatchData] = useState<{
@@ -86,11 +83,9 @@ export default function GenerateScreen() {
       createdAt: Date.now(),
       cv,
       template,
+      status: "draft",
       ...(jobOffer.trim()
-        ? {
-            jobOffer,
-            jobTitle: guessJobTitle(jobOffer),
-          }
+        ? { jobOffer, jobTitle: guessJobTitle(jobOffer) }
         : {}),
     });
     if (Platform.OS !== "web")
@@ -114,7 +109,7 @@ export default function GenerateScreen() {
       }}
     >
       <View>
-        <Eyebrow>Step 2</Eyebrow>
+        <Eyebrow>{t.generate.eyebrow}</Eyebrow>
         <Text
           style={{
             fontFamily: "Inter_700Bold",
@@ -124,7 +119,7 @@ export default function GenerateScreen() {
             marginTop: 4,
           }}
         >
-          Adapt your CV to the role
+          {t.generate.title}
         </Text>
         <Text
           style={{
@@ -135,23 +130,22 @@ export default function GenerateScreen() {
             lineHeight: 19,
           }}
         >
-          Paste the job description (optional) and let the AI tailor wording,
-          ordering, and emphasis — never inventing facts.
+          {t.generate.subtitle}
         </Text>
       </View>
 
       <Card>
         <Input
-          label="Job offer (optional)"
+          label={t.generate.jobOfferLabel}
           value={jobOffer}
           onChangeText={setJobOffer}
           multiline
-          placeholder="Paste the job description here…"
+          placeholder={t.generate.jobOfferPlaceholder}
           style={{ minHeight: 140, textAlignVertical: "top" }}
         />
         <View style={{ height: 10 }} />
         <Button
-          label={analyze.isPending ? "Analysing…" : "Analyse match"}
+          label={analyze.isPending ? t.common.analysing : t.generate.analyseMatch}
           variant="secondary"
           loading={analyze.isPending}
           disabled={!jobOffer.trim()}
@@ -176,7 +170,7 @@ export default function GenerateScreen() {
                 color: c.foreground,
               }}
             >
-              Match score
+              {t.generate.matchScore}
             </Text>
             <Text
               style={{
@@ -194,63 +188,10 @@ export default function GenerateScreen() {
             </Text>
           </View>
           {matchData.strengths.length ? (
-            <View>
-              <Text
-                style={{
-                  fontFamily: "Inter_600SemiBold",
-                  fontSize: 12,
-                  color: c.mutedForeground,
-                  textTransform: "uppercase",
-                  letterSpacing: 1.4,
-                  marginBottom: 6,
-                }}
-              >
-                Strengths
-              </Text>
-              {matchData.strengths.map((s, i) => (
-                <Text
-                  key={i}
-                  style={{
-                    fontFamily: "Inter_400Regular",
-                    fontSize: 13.5,
-                    color: c.foreground,
-                    lineHeight: 19,
-                  }}
-                >
-                  • {s}
-                </Text>
-              ))}
-            </View>
+            <Bullets title={t.generate.strengths} items={matchData.strengths} />
           ) : null}
           {matchData.gaps.length ? (
-            <View>
-              <Text
-                style={{
-                  fontFamily: "Inter_600SemiBold",
-                  fontSize: 12,
-                  color: c.mutedForeground,
-                  textTransform: "uppercase",
-                  letterSpacing: 1.4,
-                  marginBottom: 6,
-                  marginTop: 6,
-                }}
-              >
-                Gaps
-              </Text>
-              {matchData.gaps.map((s, i) => (
-                <Text
-                  key={i}
-                  style={{
-                    fontFamily: "Inter_400Regular",
-                    fontSize: 13.5,
-                    color: c.foreground,
-                    lineHeight: 19,
-                  }}
-                >
-                  • {s}
-                </Text>
-              ))}
-            </View>
+            <Bullets title={t.generate.gaps} items={matchData.gaps} />
           ) : null}
           {matchData.keywords.length ? (
             <View>
@@ -265,7 +206,7 @@ export default function GenerateScreen() {
                   marginTop: 6,
                 }}
               >
-                Keywords to include
+                {t.generate.keywords}
               </Text>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
                 {matchData.keywords.map((k, i) => (
@@ -288,7 +229,7 @@ export default function GenerateScreen() {
         </Card>
       ) : null}
 
-      <SectionHeader title="Language" />
+      <SectionHeader title={t.generate.languageHeader} />
       <View style={{ flexDirection: "row", gap: 8 }}>
         {LANGS.map((l) => (
           <Chip
@@ -300,25 +241,25 @@ export default function GenerateScreen() {
         ))}
       </View>
 
-      <SectionHeader title="Tone" />
+      <SectionHeader title={t.generate.toneHeader} />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-        {TONES.map((t) => (
+        {TONE_IDS.map((id) => (
           <Chip
-            key={t.id}
-            label={t.label}
-            selected={tone === t.id}
-            onPress={() => setTone(t.id)}
+            key={id}
+            label={t.generate.tones[id]}
+            selected={tone === id}
+            onPress={() => setTone(id)}
           />
         ))}
       </View>
 
-      <SectionHeader title="Template" />
+      <SectionHeader title={t.generate.templateHeader} />
       <View style={{ gap: 10 }}>
-        {TEMPLATES.map((t) => {
-          const selected = template === t.id;
+        {TEMPLATES.map((tpl) => {
+          const selected = template === tpl.id;
           return (
             <Card
-              key={t.id}
+              key={tpl.id}
               style={{
                 flexDirection: "row",
                 gap: 14,
@@ -334,9 +275,9 @@ export default function GenerateScreen() {
                   height: 60,
                   borderRadius: 6,
                   backgroundColor:
-                    t.id === "modernist"
+                    tpl.id === "modernist"
                       ? c.primary
-                      : t.id === "executive"
+                      : tpl.id === "executive"
                         ? c.foreground
                         : c.accent,
                 }}
@@ -349,7 +290,7 @@ export default function GenerateScreen() {
                     color: c.foreground,
                   }}
                 >
-                  {t.name}
+                  {lang === "fr" ? tpl.nameFr : tpl.nameEn}
                 </Text>
                 <Text
                   style={{
@@ -358,13 +299,13 @@ export default function GenerateScreen() {
                     color: c.mutedForeground,
                   }}
                 >
-                  {t.description}
+                  {lang === "fr" ? tpl.descFr : tpl.descEn}
                 </Text>
               </View>
               <Button
-                label={selected ? "Selected" : "Use"}
+                label={selected ? t.generate.selected : t.generate.use}
                 variant={selected ? "primary" : "secondary"}
-                onPress={() => setTemplate(t.id)}
+                onPress={() => setTemplate(tpl.id)}
                 style={{ paddingHorizontal: 14, paddingVertical: 9 }}
               />
             </Card>
@@ -373,12 +314,7 @@ export default function GenerateScreen() {
       </View>
 
       {error ? (
-        <Card
-          style={{
-            backgroundColor: "#fdecec",
-            borderColor: c.destructive,
-          }}
-        >
+        <Card style={{ backgroundColor: "#fdecec", borderColor: c.destructive }}>
           <Text
             style={{
               color: c.destructive,
@@ -386,18 +322,52 @@ export default function GenerateScreen() {
               fontSize: 13,
             }}
           >
-            Something went wrong. Please try again.
+            {t.common.somethingWrong}
           </Text>
         </Card>
       ) : null}
 
       <View style={{ height: 8 }} />
       <Button
-        label={generate.isPending ? "Generating…" : "Generate CV"}
+        label={generate.isPending ? t.common.generating : t.generate.generate}
         loading={generate.isPending}
         onPress={onGenerate}
         icon={<Feather name="zap" color={c.primaryForeground} size={18} />}
       />
     </KeyboardAwareScrollView>
+  );
+}
+
+function Bullets({ title, items }: { title: string; items: string[] }) {
+  const c = useColors();
+  return (
+    <View>
+      <Text
+        style={{
+          fontFamily: "Inter_600SemiBold",
+          fontSize: 12,
+          color: c.mutedForeground,
+          textTransform: "uppercase",
+          letterSpacing: 1.4,
+          marginBottom: 6,
+          marginTop: 6,
+        }}
+      >
+        {title}
+      </Text>
+      {items.map((s, i) => (
+        <Text
+          key={i}
+          style={{
+            fontFamily: "Inter_400Regular",
+            fontSize: 13.5,
+            color: c.foreground,
+            lineHeight: 19,
+          }}
+        >
+          • {s}
+        </Text>
+      ))}
+    </View>
   );
 }

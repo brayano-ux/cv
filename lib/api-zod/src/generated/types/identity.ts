@@ -11,4 +11,5 @@ export interface Identity {
   email: string;
   phone: string;
   location: string;
+  photo?: string;
 }

@@ -29,6 +29,7 @@ export const GenerateCvBody = zod.object({
       email: zod.string(),
       phone: zod.string(),
       location: zod.string(),
+      photo: zod.string().optional(),
     }),
     title: zod.string(),
     summary: zod.string(),
@@ -78,6 +79,7 @@ export const GenerateCvResponse = zod.object({
     email: zod.string(),
     phone: zod.string(),
     location: zod.string(),
+    photo: zod.string().optional(),
   }),
   title: zod.string(),
   summary: zod.string(),
@@ -132,6 +134,124 @@ export const RefineCvSectionResponse = zod.object({
 });
 
 /**
+ * Takes raw CV text (e.g. pasted from a PDF or Word doc) and extracts
+a structured CV. The AI never invents data — it only extracts what
+is in the source text.
+
+ * @summary Parse raw CV text into a structured CV
+ */
+export const ImportCvBody = zod.object({
+  text: zod.string(),
+  language: zod.enum(["fr", "en"]),
+});
+
+export const ImportCvResponse = zod.object({
+  identity: zod.object({
+    fullName: zod.string(),
+    email: zod.string(),
+    phone: zod.string(),
+    location: zod.string(),
+    photo: zod.string().optional(),
+  }),
+  title: zod.string(),
+  summary: zod.string(),
+  skills: zod.array(zod.string()),
+  experience: zod.array(
+    zod.object({
+      title: zod.string(),
+      company: zod.string(),
+      startDate: zod.string(),
+      endDate: zod.string(),
+      bullets: zod.array(zod.string()),
+    }),
+  ),
+  education: zod.array(
+    zod.object({
+      degree: zod.string(),
+      institution: zod.string(),
+      startDate: zod.string(),
+      endDate: zod.string(),
+      details: zod.string(),
+    }),
+  ),
+  projects: zod.array(
+    zod.object({
+      name: zod.string(),
+      description: zod.string(),
+      link: zod.string(),
+    }),
+  ),
+  certifications: zod.array(
+    zod.object({
+      name: zod.string(),
+      issuer: zod.string(),
+      year: zod.string(),
+    }),
+  ),
+  languages: zod.array(zod.string()),
+});
+
+/**
+ * @summary Generate a cover letter
+ */
+export const GenerateCoverLetterBody = zod.object({
+  profile: zod.object({
+    identity: zod.object({
+      fullName: zod.string(),
+      email: zod.string(),
+      phone: zod.string(),
+      location: zod.string(),
+      photo: zod.string().optional(),
+    }),
+    title: zod.string(),
+    summary: zod.string(),
+    skills: zod.array(zod.string()),
+    experience: zod.array(
+      zod.object({
+        title: zod.string(),
+        company: zod.string(),
+        startDate: zod.string(),
+        endDate: zod.string(),
+        bullets: zod.array(zod.string()),
+      }),
+    ),
+    education: zod.array(
+      zod.object({
+        degree: zod.string(),
+        institution: zod.string(),
+        startDate: zod.string(),
+        endDate: zod.string(),
+        details: zod.string(),
+      }),
+    ),
+    projects: zod.array(
+      zod.object({
+        name: zod.string(),
+        description: zod.string(),
+        link: zod.string(),
+      }),
+    ),
+    certifications: zod.array(
+      zod.object({
+        name: zod.string(),
+        issuer: zod.string(),
+        year: zod.string(),
+      }),
+    ),
+    languages: zod.array(zod.string()),
+  }),
+  jobOffer: zod.string(),
+  companyName: zod.string().optional(),
+  roleTitle: zod.string().optional(),
+  language: zod.enum(["fr", "en"]),
+  tone: zod.enum(["professional", "impactful", "concise", "friendly"]),
+});
+
+export const GenerateCoverLetterResponse = zod.object({
+  letter: zod.string(),
+});
+
+/**
  * @summary Analyze how a CV matches a job offer
  */
 export const AnalyzeJobMatchBody = zod.object({
@@ -141,6 +261,7 @@ export const AnalyzeJobMatchBody = zod.object({
       email: zod.string(),
       phone: zod.string(),
       location: zod.string(),
+      photo: zod.string().optional(),
     }),
     title: zod.string(),
     summary: zod.string(),

@@ -15,6 +15,8 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { LanguageToggle } from "@/components/LanguageToggle";
+import { I18nProvider, useI18n } from "@/lib/i18n";
 import { HistoryProvider } from "@/store/history";
 import { ProfileProvider } from "@/store/profile";
 
@@ -27,6 +29,7 @@ SplashScreen.preventAutoHideAsync();
 const queryClient = new QueryClient();
 
 function RootLayoutNav() {
+  const { t } = useI18n();
   return (
     <Stack
       screenOptions={{
@@ -34,18 +37,22 @@ function RootLayoutNav() {
         headerTitleStyle: { fontFamily: "Inter_600SemiBold", fontSize: 16 },
         headerTintColor: "#0f3460",
         headerShadowVisible: false,
-        headerBackTitle: "Back",
+        headerBackTitle: t.common.back,
         contentStyle: { backgroundColor: "#f6f5f0" },
+        headerRight: () => <LanguageToggle />,
       }}
     >
       <Stack.Screen name="index" options={{ headerShown: false }} />
-      <Stack.Screen name="profile" options={{ title: "Your Profile" }} />
-      <Stack.Screen name="generate" options={{ title: "Generate CV" }} />
+      <Stack.Screen name="profile" options={{ title: t.profile.header }} />
+      <Stack.Screen name="generate" options={{ title: t.generate.title }} />
+      <Stack.Screen name="preview/[id]" options={{ title: t.preview.eyebrow }} />
+      <Stack.Screen name="history" options={{ title: t.history.title }} />
+      <Stack.Screen name="tracker" options={{ title: t.tracker.title }} />
+      <Stack.Screen name="import-cv" options={{ title: t.importCv.title }} />
       <Stack.Screen
-        name="preview/[id]"
-        options={{ title: "Preview" }}
+        name="cover-letter/[id]"
+        options={{ title: t.coverLetter.title }}
       />
-      <Stack.Screen name="history" options={{ title: "History" }} />
     </Stack>
   );
 }
@@ -72,11 +79,13 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           <GestureHandlerRootView style={{ flex: 1 }}>
             <KeyboardProvider>
-              <ProfileProvider>
-                <HistoryProvider>
-                  <RootLayoutNav />
-                </HistoryProvider>
-              </ProfileProvider>
+              <I18nProvider>
+                <ProfileProvider>
+                  <HistoryProvider>
+                    <RootLayoutNav />
+                  </HistoryProvider>
+                </ProfileProvider>
+              </I18nProvider>
             </KeyboardProvider>
           </GestureHandlerRootView>
         </QueryClientProvider>

@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button, Card, EmptyState, Eyebrow } from "@/components/ui";
 import { useColors } from "@/hooks/useColors";
+import { useI18n } from "@/lib/i18n";
 import { TEMPLATES } from "@/lib/templates";
 import { useHistory } from "@/store/history";
 
@@ -14,15 +15,16 @@ export default function HistoryScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { items, remove, clear } = useHistory();
+  const { t, lang } = useI18n();
 
   const onClear = () => {
     if (!items.length) return;
     if (Platform.OS === "web") {
-      if (typeof window !== "undefined" && window.confirm("Clear all history?")) clear();
+      if (typeof window !== "undefined" && window.confirm(t.history.clearTitle)) clear();
     } else {
-      Alert.alert("Clear history?", "All saved CVs will be removed from this device.", [
-        { text: "Cancel", style: "cancel" },
-        { text: "Clear", style: "destructive", onPress: clear },
+      Alert.alert(t.history.clearTitle, t.history.clearDesc, [
+        { text: t.common.cancel, style: "cancel" },
+        { text: t.history.clearAll, style: "destructive", onPress: clear },
       ]);
     }
   };
@@ -40,7 +42,7 @@ export default function HistoryScreen() {
       }}
     >
       <View>
-        <Eyebrow>Library</Eyebrow>
+        <Eyebrow>{t.history.eyebrow}</Eyebrow>
         <Text
           style={{
             fontFamily: "Inter_700Bold",
@@ -50,23 +52,23 @@ export default function HistoryScreen() {
             marginTop: 4,
           }}
         >
-          Your generated CVs
+          {t.history.title}
         </Text>
       </View>
 
       {items.length === 0 ? (
         <EmptyState
-          title="Nothing here yet"
-          description="Each CV you generate is saved here so you can re-open it, change templates, or export again."
+          title={t.history.empty}
+          description={t.history.emptyDesc}
           action={
-            <Button label="Generate one" onPress={() => router.push("/generate")} />
+            <Button label={t.history.generateOne} onPress={() => router.push("/generate")} />
           }
         />
       ) : (
         <>
           <View style={{ gap: 10 }}>
             {items.map((it) => {
-              const tpl = TEMPLATES.find((t) => t.id === it.template);
+              const tpl = TEMPLATES.find((tt) => tt.id === it.template);
               return (
                 <Pressable
                   key={it.id}
@@ -96,7 +98,7 @@ export default function HistoryScreen() {
                         }}
                         numberOfLines={1}
                       >
-                        {it.cv.title || it.cv.identity.fullName || "Untitled CV"}
+                        {it.cv.title || it.cv.identity.fullName || "—"}
                       </Text>
                       <Text
                         style={{
@@ -106,9 +108,9 @@ export default function HistoryScreen() {
                         }}
                         numberOfLines={1}
                       >
-                        {tpl?.name ?? it.template} ·{" "}
-                        {new Date(it.createdAt).toLocaleDateString()}
-                        {it.jobTitle ? ` · ${it.jobTitle}` : ""}
+                        {tpl ? (lang === "fr" ? tpl.nameFr : tpl.nameEn) : it.template} ·{" "}
+                        {new Date(it.createdAt).toLocaleDateString(lang)}
+                        {it.companyName ? ` · ${it.companyName}` : ""}
                       </Text>
                     </View>
                     <Pressable
@@ -125,7 +127,7 @@ export default function HistoryScreen() {
               );
             })}
           </View>
-          <Button label="Clear all" variant="ghost" onPress={onClear} />
+          <Button label={t.history.clearAll} variant="ghost" onPress={onClear} />
         </>
       )}
     </ScrollView>

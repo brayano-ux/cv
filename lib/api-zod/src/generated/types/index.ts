@@ -7,6 +7,10 @@
  */
 
 export * from "./certification";
+export * from "./coverLetterRequest";
+export * from "./coverLetterRequestLanguage";
+export * from "./coverLetterRequestTone";
+export * from "./coverLetterResponse";
 export * from "./cv";
 export * from "./education";
 export * from "./experience";
@@ -15,6 +19,8 @@ export * from "./generateCvRequestLanguage";
 export * from "./generateCvRequestTone";
 export * from "./healthStatus";
 export * from "./identity";
+export * from "./importCvRequest";
+export * from "./importCvRequestLanguage";
 export * from "./jobMatchRequest";
 export * from "./jobMatchResponse";
 export * from "./project";

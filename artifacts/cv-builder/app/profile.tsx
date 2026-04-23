@@ -1,13 +1,15 @@
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React from "react";
-import { Alert, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, Platform, Pressable, Text, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Button, Card, Eyebrow, Input, SectionHeader } from "@/components/ui";
+import { PhotoPicker } from "@/components/PhotoPicker";
 import { SkillsEditor } from "@/components/SkillsEditor";
+import { Button, Card, Eyebrow, Input, SectionHeader } from "@/components/ui";
 import { useColors } from "@/hooks/useColors";
+import { useI18n } from "@/lib/i18n";
 import type { Certification, Cv, Education, Experience, Project } from "@/lib/types";
 import { useProfile } from "@/store/profile";
 
@@ -16,8 +18,9 @@ export default function ProfileScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { profile, patchProfile, resetProfile } = useProfile();
+  const { t } = useI18n();
 
-  const setIdentity = (k: keyof Cv["identity"], v: string) =>
+  const setIdentity = (k: keyof Cv["identity"], v: string | undefined) =>
     patchProfile({ identity: { ...profile.identity, [k]: v } });
 
   const updateExperience = (i: number, patch: Partial<Experience>) => {
@@ -66,22 +69,27 @@ export default function ProfileScreen() {
         gap: 12,
       }}
     >
-      <Eyebrow>Identity</Eyebrow>
-      <Card style={{ gap: 10 }}>
+      <Eyebrow>{t.profile.identityEyebrow}</Eyebrow>
+      <Card style={{ gap: 12 }}>
+        <PhotoPicker
+          value={profile.identity.photo}
+          onChange={(v) => setIdentity("photo", v)}
+        />
+        <View style={{ height: 4 }} />
         <Input
-          label="Full name"
+          label={t.profile.fullName}
           value={profile.identity.fullName}
           onChangeText={(v) => setIdentity("fullName", v)}
           placeholder="Jane Doe"
         />
         <Input
-          label="Professional title"
+          label={t.profile.title}
           value={profile.title}
           onChangeText={(v) => patchProfile({ title: v })}
           placeholder="Senior Product Designer"
         />
         <Input
-          label="Email"
+          label={t.profile.email}
           value={profile.identity.email}
           onChangeText={(v) => setIdentity("email", v)}
           placeholder="jane@example.com"
@@ -89,51 +97,52 @@ export default function ProfileScreen() {
           keyboardType="email-address"
         />
         <Input
-          label="Phone"
+          label={t.profile.phone}
           value={profile.identity.phone}
           onChangeText={(v) => setIdentity("phone", v)}
           placeholder="+33 6 00 00 00 00"
           keyboardType="phone-pad"
         />
         <Input
-          label="Location"
+          label={t.profile.location}
           value={profile.identity.location}
           onChangeText={(v) => setIdentity("location", v)}
           placeholder="Paris, France"
         />
       </Card>
 
-      <SectionHeader title="Summary" />
+      <SectionHeader title={t.profile.summary} />
       <Card>
         <Input
-          label="Professional summary"
+          label={t.profile.summaryLabel}
           value={profile.summary}
           onChangeText={(v) => patchProfile({ summary: v })}
-          placeholder="A short paragraph about your experience and what drives you."
+          placeholder={t.profile.summaryPlaceholder}
           multiline
           style={{ minHeight: 96, textAlignVertical: "top" }}
         />
       </Card>
 
-      <SectionHeader title="Skills" />
+      <SectionHeader title={t.profile.skills} />
       <Card>
         <SkillsEditor
           values={profile.skills}
           onChange={(v) => patchProfile({ skills: v })}
+          placeholder={t.profile.skillPlaceholder}
         />
       </Card>
 
-      <SectionHeader title="Languages" />
+      <SectionHeader title={t.profile.languages} />
       <Card>
         <SkillsEditor
           values={profile.languages}
           onChange={(v) => patchProfile({ languages: v })}
-          placeholder="e.g. French (native)"
+          placeholder={t.profile.languagePlaceholder}
         />
       </Card>
 
       <SectionHeader
-        title="Experience"
+        title={t.profile.experience}
         action={
           <AddButton
             onPress={() =>
@@ -156,7 +165,7 @@ export default function ProfileScreen() {
       {profile.experience.map((e, i) => (
         <Card key={`exp-${i}`} style={{ gap: 10 }}>
           <RowHeader
-            title={`Experience ${i + 1}`}
+            title={t.profile.experienceN(i + 1)}
             onDelete={() =>
               patchProfile({
                 experience: profile.experience.filter((_, x) => x !== i),
@@ -164,19 +173,19 @@ export default function ProfileScreen() {
             }
           />
           <Input
-            label="Role"
+            label={t.profile.role}
             value={e.title}
             onChangeText={(v) => updateExperience(i, { title: v })}
           />
           <Input
-            label="Company"
+            label={t.profile.company}
             value={e.company}
             onChangeText={(v) => updateExperience(i, { company: v })}
           />
           <View style={{ flexDirection: "row", gap: 10 }}>
             <View style={{ flex: 1 }}>
               <Input
-                label="From"
+                label={t.common.from}
                 value={e.startDate}
                 onChangeText={(v) => updateExperience(i, { startDate: v })}
                 placeholder="Jan 2022"
@@ -184,26 +193,26 @@ export default function ProfileScreen() {
             </View>
             <View style={{ flex: 1 }}>
               <Input
-                label="To"
+                label={t.common.to}
                 value={e.endDate}
                 onChangeText={(v) => updateExperience(i, { endDate: v })}
-                placeholder="Present"
+                placeholder={t.common.present}
               />
             </View>
           </View>
           <Input
-            label="Highlights (one per line)"
+            label={t.profile.highlights}
             value={e.bullets.map((b) => `- ${b}`).join("\n")}
             onChangeText={(v) => updateExperienceBullets(i, v)}
             multiline
             style={{ minHeight: 110, textAlignVertical: "top" }}
-            placeholder={"- Led a team of 5 engineers\n- Shipped X improving Y by 30%"}
+            placeholder={t.profile.highlightsPlaceholder}
           />
         </Card>
       ))}
 
       <SectionHeader
-        title="Education"
+        title={t.profile.education}
         action={
           <AddButton
             onPress={() =>
@@ -226,7 +235,7 @@ export default function ProfileScreen() {
       {profile.education.map((e, i) => (
         <Card key={`edu-${i}`} style={{ gap: 10 }}>
           <RowHeader
-            title={`Education ${i + 1}`}
+            title={t.profile.educationN(i + 1)}
             onDelete={() =>
               patchProfile({
                 education: profile.education.filter((_, x) => x !== i),
@@ -234,33 +243,33 @@ export default function ProfileScreen() {
             }
           />
           <Input
-            label="Degree"
+            label={t.profile.degree}
             value={e.degree}
             onChangeText={(v) => updateEducation(i, { degree: v })}
           />
           <Input
-            label="Institution"
+            label={t.profile.institution}
             value={e.institution}
             onChangeText={(v) => updateEducation(i, { institution: v })}
           />
           <View style={{ flexDirection: "row", gap: 10 }}>
             <View style={{ flex: 1 }}>
               <Input
-                label="From"
+                label={t.common.from}
                 value={e.startDate}
                 onChangeText={(v) => updateEducation(i, { startDate: v })}
               />
             </View>
             <View style={{ flex: 1 }}>
               <Input
-                label="To"
+                label={t.common.to}
                 value={e.endDate}
                 onChangeText={(v) => updateEducation(i, { endDate: v })}
               />
             </View>
           </View>
           <Input
-            label="Details"
+            label={t.profile.details}
             value={e.details}
             onChangeText={(v) => updateEducation(i, { details: v })}
             multiline
@@ -270,7 +279,7 @@ export default function ProfileScreen() {
       ))}
 
       <SectionHeader
-        title="Projects"
+        title={t.profile.projects}
         action={
           <AddButton
             onPress={() =>
@@ -287,7 +296,7 @@ export default function ProfileScreen() {
       {profile.projects.map((p, i) => (
         <Card key={`pj-${i}`} style={{ gap: 10 }}>
           <RowHeader
-            title={`Project ${i + 1}`}
+            title={t.profile.projectN(i + 1)}
             onDelete={() =>
               patchProfile({
                 projects: profile.projects.filter((_, x) => x !== i),
@@ -295,19 +304,19 @@ export default function ProfileScreen() {
             }
           />
           <Input
-            label="Name"
+            label={t.profile.name}
             value={p.name}
             onChangeText={(v) => updateProject(i, { name: v })}
           />
           <Input
-            label="Description"
+            label={t.profile.description}
             value={p.description}
             onChangeText={(v) => updateProject(i, { description: v })}
             multiline
             style={{ minHeight: 60, textAlignVertical: "top" }}
           />
           <Input
-            label="Link (optional)"
+            label={t.profile.link}
             value={p.link}
             onChangeText={(v) => updateProject(i, { link: v })}
             autoCapitalize="none"
@@ -317,7 +326,7 @@ export default function ProfileScreen() {
       ))}
 
       <SectionHeader
-        title="Certifications"
+        title={t.profile.certifications}
         action={
           <AddButton
             onPress={() =>
@@ -334,7 +343,7 @@ export default function ProfileScreen() {
       {profile.certifications.map((c2, i) => (
         <Card key={`cert-${i}`} style={{ gap: 10 }}>
           <RowHeader
-            title={`Certification ${i + 1}`}
+            title={t.profile.certificationN(i + 1)}
             onDelete={() =>
               patchProfile({
                 certifications: profile.certifications.filter((_, x) => x !== i),
@@ -342,17 +351,17 @@ export default function ProfileScreen() {
             }
           />
           <Input
-            label="Name"
+            label={t.profile.certName}
             value={c2.name}
             onChangeText={(v) => updateCert(i, { name: v })}
           />
           <Input
-            label="Issuer"
+            label={t.profile.issuer}
             value={c2.issuer}
             onChangeText={(v) => updateCert(i, { issuer: v })}
           />
           <Input
-            label="Year"
+            label={t.profile.year}
             value={c2.year}
             onChangeText={(v) => updateCert(i, { year: v })}
           />
@@ -361,23 +370,21 @@ export default function ProfileScreen() {
 
       <View style={{ height: 8 }} />
       <Button
-        label="Continue to generation"
+        label={t.profile.continueGen}
         onPress={() => router.push("/generate")}
         icon={<Feather name="arrow-right" color={c.primaryForeground} size={18} />}
       />
       <Button
-        label="Reset profile"
+        label={t.common.reset}
         variant="ghost"
         onPress={() => {
-          const confirmAndReset = () => resetProfile();
           if (Platform.OS === "web") {
-            if (typeof window !== "undefined" && window.confirm("Reset all profile data?")) {
-              confirmAndReset();
-            }
+            if (typeof window !== "undefined" && window.confirm(t.profile.resetTitle))
+              resetProfile();
           } else {
-            Alert.alert("Reset profile?", "This clears all your data on this device.", [
-              { text: "Cancel", style: "cancel" },
-              { text: "Reset", style: "destructive", onPress: confirmAndReset },
+            Alert.alert(t.profile.resetTitle, t.profile.resetDesc, [
+              { text: t.common.cancel, style: "cancel" },
+              { text: t.common.reset, style: "destructive", onPress: resetProfile },
             ]);
           }
         }}
@@ -388,6 +395,7 @@ export default function ProfileScreen() {
 
 function AddButton({ onPress }: { onPress: () => void }) {
   const c = useColors();
+  const { t } = useI18n();
   return (
     <Pressable
       onPress={onPress}
@@ -411,7 +419,7 @@ function AddButton({ onPress }: { onPress: () => void }) {
           fontSize: 12,
         }}
       >
-        Add
+        {t.common.add}
       </Text>
     </Pressable>
   );

@@ -14,6 +14,7 @@ export interface Identity {
   email: string;
   phone: string;
   location: string;
+  photo?: string;
 }
 
 export interface Experience {
@@ -108,6 +109,50 @@ export interface RefineSectionRequest {
 
 export interface RefineSectionResponse {
   result: string;
+}
+
+export type ImportCvRequestLanguage =
+  (typeof ImportCvRequestLanguage)[keyof typeof ImportCvRequestLanguage];
+
+export const ImportCvRequestLanguage = {
+  fr: "fr",
+  en: "en",
+} as const;
+
+export interface ImportCvRequest {
+  text: string;
+  language: ImportCvRequestLanguage;
+}
+
+export type CoverLetterRequestLanguage =
+  (typeof CoverLetterRequestLanguage)[keyof typeof CoverLetterRequestLanguage];
+
+export const CoverLetterRequestLanguage = {
+  fr: "fr",
+  en: "en",
+} as const;
+
+export type CoverLetterRequestTone =
+  (typeof CoverLetterRequestTone)[keyof typeof CoverLetterRequestTone];
+
+export const CoverLetterRequestTone = {
+  professional: "professional",
+  impactful: "impactful",
+  concise: "concise",
+  friendly: "friendly",
+} as const;
+
+export interface CoverLetterRequest {
+  profile: Cv;
+  jobOffer: string;
+  companyName?: string;
+  roleTitle?: string;
+  language: CoverLetterRequestLanguage;
+  tone: CoverLetterRequestTone;
+}
+
+export interface CoverLetterResponse {
+  letter: string;
 }
 
 export interface JobMatchRequest {
