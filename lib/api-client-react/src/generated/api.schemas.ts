@@ -8,3 +8,121 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface Identity {
+  fullName: string;
+  email: string;
+  phone: string;
+  location: string;
+}
+
+export interface Experience {
+  title: string;
+  company: string;
+  startDate: string;
+  endDate: string;
+  bullets: string[];
+}
+
+export interface Education {
+  degree: string;
+  institution: string;
+  startDate: string;
+  endDate: string;
+  details: string;
+}
+
+export interface Project {
+  name: string;
+  description: string;
+  link: string;
+}
+
+export interface Certification {
+  name: string;
+  issuer: string;
+  year: string;
+}
+
+export interface Cv {
+  identity: Identity;
+  title: string;
+  summary: string;
+  skills: string[];
+  experience: Experience[];
+  education: Education[];
+  projects: Project[];
+  certifications: Certification[];
+  languages: string[];
+}
+
+export type GenerateCvRequestLanguage =
+  (typeof GenerateCvRequestLanguage)[keyof typeof GenerateCvRequestLanguage];
+
+export const GenerateCvRequestLanguage = {
+  fr: "fr",
+  en: "en",
+} as const;
+
+export type GenerateCvRequestTone =
+  (typeof GenerateCvRequestTone)[keyof typeof GenerateCvRequestTone];
+
+export const GenerateCvRequestTone = {
+  professional: "professional",
+  impactful: "impactful",
+  concise: "concise",
+  friendly: "friendly",
+} as const;
+
+export interface GenerateCvRequest {
+  profile: Cv;
+  jobOffer?: string;
+  language: GenerateCvRequestLanguage;
+  tone: GenerateCvRequestTone;
+}
+
+export type RefineSectionRequestSection =
+  (typeof RefineSectionRequestSection)[keyof typeof RefineSectionRequestSection];
+
+export const RefineSectionRequestSection = {
+  summary: "summary",
+  skills: "skills",
+  experience: "experience",
+  projects: "projects",
+} as const;
+
+export type RefineSectionRequestLanguage =
+  (typeof RefineSectionRequestLanguage)[keyof typeof RefineSectionRequestLanguage];
+
+export const RefineSectionRequestLanguage = {
+  fr: "fr",
+  en: "en",
+} as const;
+
+export interface RefineSectionRequest {
+  section: RefineSectionRequestSection;
+  content: string;
+  jobOffer?: string;
+  language: RefineSectionRequestLanguage;
+}
+
+export interface RefineSectionResponse {
+  result: string;
+}
+
+export interface JobMatchRequest {
+  profile: Cv;
+  jobOffer: string;
+}
+
+export interface JobMatchResponse {
+  /**
+   * @minimum 0
+   * @maximum 100
+   */
+  score: number;
+  strengths: string[];
+  gaps: string[];
+  keywords: string[];
+  recommendation: string;
+}

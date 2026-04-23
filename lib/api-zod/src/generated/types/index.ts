@@ -6,4 +6,19 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./certification";
+export * from "./cv";
+export * from "./education";
+export * from "./experience";
+export * from "./generateCvRequest";
+export * from "./generateCvRequestLanguage";
+export * from "./generateCvRequestTone";
 export * from "./healthStatus";
+export * from "./identity";
+export * from "./jobMatchRequest";
+export * from "./jobMatchResponse";
+export * from "./project";
+export * from "./refineSectionRequest";
+export * from "./refineSectionRequestLanguage";
+export * from "./refineSectionRequestSection";
+export * from "./refineSectionResponse";

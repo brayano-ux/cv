@@ -5,18 +5,29 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type {
+  Cv,
+  GenerateCvRequest,
+  HealthStatus,
+  JobMatchRequest,
+  JobMatchResponse,
+  RefineSectionRequest,
+  RefineSectionResponse,
+} from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
-import type { ErrorType } from "../custom-fetch";
+import type { ErrorType, BodyType } from "../custom-fetch";
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -99,3 +110,265 @@ export function useHealthCheck<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * Takes the candidate's profile and an optional job offer. Returns a
+structured CV JSON. The AI never invents experiences — it only
+rewrites and re-orders what is provided.
+
+ * @summary Generate or adapt a CV using Gemini
+ */
+export const getGenerateCvUrl = () => {
+  return `/api/cv/generate`;
+};
+
+export const generateCv = async (
+  generateCvRequest: GenerateCvRequest,
+  options?: RequestInit,
+): Promise<Cv> => {
+  return customFetch<Cv>(getGenerateCvUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(generateCvRequest),
+  });
+};
+
+export const getGenerateCvMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateCv>>,
+    TError,
+    { data: BodyType<GenerateCvRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof generateCv>>,
+  TError,
+  { data: BodyType<GenerateCvRequest> },
+  TContext
+> => {
+  const mutationKey = ["generateCv"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof generateCv>>,
+    { data: BodyType<GenerateCvRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return generateCv(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type GenerateCvMutationResult = NonNullable<
+  Awaited<ReturnType<typeof generateCv>>
+>;
+export type GenerateCvMutationBody = BodyType<GenerateCvRequest>;
+export type GenerateCvMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Generate or adapt a CV using Gemini
+ */
+export const useGenerateCv = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateCv>>,
+    TError,
+    { data: BodyType<GenerateCvRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof generateCv>>,
+  TError,
+  { data: BodyType<GenerateCvRequest> },
+  TContext
+> => {
+  return useMutation(getGenerateCvMutationOptions(options));
+};
+
+/**
+ * @summary Refine a single CV section
+ */
+export const getRefineCvSectionUrl = () => {
+  return `/api/cv/refine`;
+};
+
+export const refineCvSection = async (
+  refineSectionRequest: RefineSectionRequest,
+  options?: RequestInit,
+): Promise<RefineSectionResponse> => {
+  return customFetch<RefineSectionResponse>(getRefineCvSectionUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(refineSectionRequest),
+  });
+};
+
+export const getRefineCvSectionMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof refineCvSection>>,
+    TError,
+    { data: BodyType<RefineSectionRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof refineCvSection>>,
+  TError,
+  { data: BodyType<RefineSectionRequest> },
+  TContext
+> => {
+  const mutationKey = ["refineCvSection"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof refineCvSection>>,
+    { data: BodyType<RefineSectionRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return refineCvSection(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RefineCvSectionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof refineCvSection>>
+>;
+export type RefineCvSectionMutationBody = BodyType<RefineSectionRequest>;
+export type RefineCvSectionMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Refine a single CV section
+ */
+export const useRefineCvSection = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof refineCvSection>>,
+    TError,
+    { data: BodyType<RefineSectionRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof refineCvSection>>,
+  TError,
+  { data: BodyType<RefineSectionRequest> },
+  TContext
+> => {
+  return useMutation(getRefineCvSectionMutationOptions(options));
+};
+
+/**
+ * @summary Analyze how a CV matches a job offer
+ */
+export const getAnalyzeJobMatchUrl = () => {
+  return `/api/job-match/analyze`;
+};
+
+export const analyzeJobMatch = async (
+  jobMatchRequest: JobMatchRequest,
+  options?: RequestInit,
+): Promise<JobMatchResponse> => {
+  return customFetch<JobMatchResponse>(getAnalyzeJobMatchUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(jobMatchRequest),
+  });
+};
+
+export const getAnalyzeJobMatchMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof analyzeJobMatch>>,
+    TError,
+    { data: BodyType<JobMatchRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof analyzeJobMatch>>,
+  TError,
+  { data: BodyType<JobMatchRequest> },
+  TContext
+> => {
+  const mutationKey = ["analyzeJobMatch"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof analyzeJobMatch>>,
+    { data: BodyType<JobMatchRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return analyzeJobMatch(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AnalyzeJobMatchMutationResult = NonNullable<
+  Awaited<ReturnType<typeof analyzeJobMatch>>
+>;
+export type AnalyzeJobMatchMutationBody = BodyType<JobMatchRequest>;
+export type AnalyzeJobMatchMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Analyze how a CV matches a job offer
+ */
+export const useAnalyzeJobMatch = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof analyzeJobMatch>>,
+    TError,
+    { data: BodyType<JobMatchRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof analyzeJobMatch>>,
+  TError,
+  { data: BodyType<JobMatchRequest> },
+  TContext
+> => {
+  return useMutation(getAnalyzeJobMatchMutationOptions(options));
+};

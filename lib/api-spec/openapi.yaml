@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: cv
+    description: CV generation operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,64 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /cv/generate:
+    post:
+      operationId: generateCv
+      tags: [cv]
+      summary: Generate or adapt a CV using Gemini
+      description: |
+        Takes the candidate's profile and an optional job offer. Returns a
+        structured CV JSON. The AI never invents experiences — it only
+        rewrites and re-orders what is provided.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateCvRequest"
+      responses:
+        "200":
+          description: Generated CV
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cv"
+  /cv/refine:
+    post:
+      operationId: refineCvSection
+      tags: [cv]
+      summary: Refine a single CV section
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefineSectionRequest"
+      responses:
+        "200":
+          description: Refined section
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefineSectionResponse"
+  /job-match/analyze:
+    post:
+      operationId: analyzeJobMatch
+      tags: [cv]
+      summary: Analyze how a CV matches a job offer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JobMatchRequest"
+      responses:
+        "200":
+          description: Match analysis
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobMatchResponse"
 components:
   schemas:
     HealthStatus:
@@ -31,6 +91,135 @@ components:
       properties:
         status:
           type: string
+      required: [status]
+    Identity:
+      type: object
+      properties:
+        fullName: { type: string }
+        email: { type: string }
+        phone: { type: string }
+        location: { type: string }
+      required: [fullName, email, phone, location]
+    Experience:
+      type: object
+      properties:
+        title: { type: string }
+        company: { type: string }
+        startDate: { type: string }
+        endDate: { type: string }
+        bullets:
+          type: array
+          items: { type: string }
+      required: [title, company, startDate, endDate, bullets]
+    Education:
+      type: object
+      properties:
+        degree: { type: string }
+        institution: { type: string }
+        startDate: { type: string }
+        endDate: { type: string }
+        details: { type: string }
+      required: [degree, institution, startDate, endDate, details]
+    Project:
+      type: object
+      properties:
+        name: { type: string }
+        description: { type: string }
+        link: { type: string }
+      required: [name, description, link]
+    Certification:
+      type: object
+      properties:
+        name: { type: string }
+        issuer: { type: string }
+        year: { type: string }
+      required: [name, issuer, year]
+    Cv:
+      type: object
+      properties:
+        identity: { $ref: "#/components/schemas/Identity" }
+        title: { type: string }
+        summary: { type: string }
+        skills:
+          type: array
+          items: { type: string }
+        experience:
+          type: array
+          items: { $ref: "#/components/schemas/Experience" }
+        education:
+          type: array
+          items: { $ref: "#/components/schemas/Education" }
+        projects:
+          type: array
+          items: { $ref: "#/components/schemas/Project" }
+        certifications:
+          type: array
+          items: { $ref: "#/components/schemas/Certification" }
+        languages:
+          type: array
+          items: { type: string }
       required:
-        - status
-
+        [
+          identity,
+          title,
+          summary,
+          skills,
+          experience,
+          education,
+          projects,
+          certifications,
+          languages,
+        ]
+    GenerateCvRequest:
+      type: object
+      properties:
+        profile: { $ref: "#/components/schemas/Cv" }
+        jobOffer: { type: string }
+        language:
+          type: string
+          enum: [fr, en]
+        tone:
+          type: string
+          enum: [professional, impactful, concise, friendly]
+      required: [profile, language, tone]
+    RefineSectionRequest:
+      type: object
+      properties:
+        section:
+          type: string
+          enum: [summary, skills, experience, projects]
+        content: { type: string }
+        jobOffer: { type: string }
+        language:
+          type: string
+          enum: [fr, en]
+      required: [section, content, language]
+    RefineSectionResponse:
+      type: object
+      properties:
+        result: { type: string }
+      required: [result]
+    JobMatchRequest:
+      type: object
+      properties:
+        profile: { $ref: "#/components/schemas/Cv" }
+        jobOffer: { type: string }
+      required: [profile, jobOffer]
+    JobMatchResponse:
+      type: object
+      properties:
+        score:
+          type: integer
+          minimum: 0
+          maximum: 100
+        strengths:
+          type: array
+          items: { type: string }
+        gaps:
+          type: array
+          items: { type: string }
+        keywords:
+          type: array
+          items: { type: string }
+        recommendation: { type: string }
+      required: [score, strengths, gaps, keywords, recommendation]

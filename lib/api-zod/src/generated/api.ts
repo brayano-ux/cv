@@ -14,3 +14,184 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * Takes the candidate's profile and an optional job offer. Returns a
+structured CV JSON. The AI never invents experiences — it only
+rewrites and re-orders what is provided.
+
+ * @summary Generate or adapt a CV using Gemini
+ */
+export const GenerateCvBody = zod.object({
+  profile: zod.object({
+    identity: zod.object({
+      fullName: zod.string(),
+      email: zod.string(),
+      phone: zod.string(),
+      location: zod.string(),
+    }),
+    title: zod.string(),
+    summary: zod.string(),
+    skills: zod.array(zod.string()),
+    experience: zod.array(
+      zod.object({
+        title: zod.string(),
+        company: zod.string(),
+        startDate: zod.string(),
+        endDate: zod.string(),
+        bullets: zod.array(zod.string()),
+      }),
+    ),
+    education: zod.array(
+      zod.object({
+        degree: zod.string(),
+        institution: zod.string(),
+        startDate: zod.string(),
+        endDate: zod.string(),
+        details: zod.string(),
+      }),
+    ),
+    projects: zod.array(
+      zod.object({
+        name: zod.string(),
+        description: zod.string(),
+        link: zod.string(),
+      }),
+    ),
+    certifications: zod.array(
+      zod.object({
+        name: zod.string(),
+        issuer: zod.string(),
+        year: zod.string(),
+      }),
+    ),
+    languages: zod.array(zod.string()),
+  }),
+  jobOffer: zod.string().optional(),
+  language: zod.enum(["fr", "en"]),
+  tone: zod.enum(["professional", "impactful", "concise", "friendly"]),
+});
+
+export const GenerateCvResponse = zod.object({
+  identity: zod.object({
+    fullName: zod.string(),
+    email: zod.string(),
+    phone: zod.string(),
+    location: zod.string(),
+  }),
+  title: zod.string(),
+  summary: zod.string(),
+  skills: zod.array(zod.string()),
+  experience: zod.array(
+    zod.object({
+      title: zod.string(),
+      company: zod.string(),
+      startDate: zod.string(),
+      endDate: zod.string(),
+      bullets: zod.array(zod.string()),
+    }),
+  ),
+  education: zod.array(
+    zod.object({
+      degree: zod.string(),
+      institution: zod.string(),
+      startDate: zod.string(),
+      endDate: zod.string(),
+      details: zod.string(),
+    }),
+  ),
+  projects: zod.array(
+    zod.object({
+      name: zod.string(),
+      description: zod.string(),
+      link: zod.string(),
+    }),
+  ),
+  certifications: zod.array(
+    zod.object({
+      name: zod.string(),
+      issuer: zod.string(),
+      year: zod.string(),
+    }),
+  ),
+  languages: zod.array(zod.string()),
+});
+
+/**
+ * @summary Refine a single CV section
+ */
+export const RefineCvSectionBody = zod.object({
+  section: zod.enum(["summary", "skills", "experience", "projects"]),
+  content: zod.string(),
+  jobOffer: zod.string().optional(),
+  language: zod.enum(["fr", "en"]),
+});
+
+export const RefineCvSectionResponse = zod.object({
+  result: zod.string(),
+});
+
+/**
+ * @summary Analyze how a CV matches a job offer
+ */
+export const AnalyzeJobMatchBody = zod.object({
+  profile: zod.object({
+    identity: zod.object({
+      fullName: zod.string(),
+      email: zod.string(),
+      phone: zod.string(),
+      location: zod.string(),
+    }),
+    title: zod.string(),
+    summary: zod.string(),
+    skills: zod.array(zod.string()),
+    experience: zod.array(
+      zod.object({
+        title: zod.string(),
+        company: zod.string(),
+        startDate: zod.string(),
+        endDate: zod.string(),
+        bullets: zod.array(zod.string()),
+      }),
+    ),
+    education: zod.array(
+      zod.object({
+        degree: zod.string(),
+        institution: zod.string(),
+        startDate: zod.string(),
+        endDate: zod.string(),
+        details: zod.string(),
+      }),
+    ),
+    projects: zod.array(
+      zod.object({
+        name: zod.string(),
+        description: zod.string(),
+        link: zod.string(),
+      }),
+    ),
+    certifications: zod.array(
+      zod.object({
+        name: zod.string(),
+        issuer: zod.string(),
+        year: zod.string(),
+      }),
+    ),
+    languages: zod.array(zod.string()),
+  }),
+  jobOffer: zod.string(),
+});
+
+export const analyzeJobMatchResponseScoreMin = 0;
+export const analyzeJobMatchResponseScoreMax = 100;
+
+export const AnalyzeJobMatchResponse = zod.object({
+  score: zod
+    .number()
+    .min(analyzeJobMatchResponseScoreMin)
+    .max(analyzeJobMatchResponseScoreMax),
+  strengths: zod.array(zod.string()),
+  gaps: zod.array(zod.string()),
+  keywords: zod.array(zod.string()),
+  recommendation: zod.string(),
+});

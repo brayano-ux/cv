@@ -1,0 +1,212 @@
+1) Frontend
+Interface web pour saisir les informations du candidat, coller une offre d’emploi, choisir un modèle de CV, puis générer le document.
+
+Pages utiles : inscription, profil, formulaire CV, aperçu en temps réel, export PDF, historique des versions.
+
+Stack possible : React / Next.js, TailwindCSS, PDF preview.
+
+2) Backend API
+Serveur central qui reçoit les données, valide les champs, orchestre les appels à Gemini et génère le CV final.
+
+Stack possible : Node.js/Express ou NestJS, Python/FastAPI.
+
+Rôles : authentification, gestion des templates, sauvegarde des versions, export, journalisation.
+
+3) Service IA Gemini
+Utilisé pour reformuler, optimiser les compétences, adapter le CV à une offre et générer des sections comme le résumé professionnel.
+
+Prévois des sorties structurées JSON pour récupérer proprement les champs du CV et les injecter dans ton moteur de rendu.
+
+Tu peux aussi utiliser Gemini pour résumer des expériences longues ou harmoniser le ton du CV.
+
+4) Base de données
+Stockage des profils candidats, CV, templates, offres d’emploi, historiques de génération et préférences.
+
+Stack possible : MYSQL.
+
+Option cache : Redis pour accélérer les sessions et les résultats fréquents.
+
+5) Génération PDF
+Un moteur de rendu transforme les données structurées en CV PDF.
+
+Stack possible : Puppeteer, Playwright, wkhtmltopdf, ou service de rendu HTML vers PDF.
+
+Important : séparer le contenu du design pour pouvoir changer de modèle sans toucher à l’IA.
+
+6) Stockage fichiers
+Les PDF générés, photos, logos et pièces jointes peuvent être stockés sur S3, Cloud Storage ou équivalent.
+
+Cela simplifie le téléchargement et le partage.
+
+7) Observabilité et sécurité
+Logs, métriques, suivi des erreurs, limitation de débit, chiffrement des données sensibles.
+
+Ajouter modération et validation avant génération pour éviter les contenus incohérents ou dangereux.
+
+Les outils d’IA orientés CV mettent aussi l’accent sur la personnalisation à partir du CV existant et de l’offre d’emploi, avec possibilité de régénérer des sections jusqu’à obtenir un bon résultat.
+
+Schéma d’ensemble
+text
+Utilisateur
+   ↓
+Frontend Web
+   ↓
+Backend API
+   ├─ Authentification
+   ├─ Validation données
+   ├─ Appels Gemini
+   ├─ Moteur de templates
+   ├─ Génération PDF
+   └─ Sauvegarde DB / Storage
+Cahier des charges fonctionnel
+Objectif
+Créer une plateforme qui permet à un utilisateur de générer, personnaliser et exporter un CV professionnel à partir de ses données personnelles et d’une offre d’emploi.
+
+Fonctionnalités principales
+Création et modification du profil candidat.
+
+Import manuel ou import depuis un CV existant.
+
+Collage d’une offre d’emploi pour adapter le CV.
+
+Génération automatique de :
+
+titre professionnel,
+
+résumé,
+
+compétences,
+
+expériences reformulées,
+
+projets,
+
+formation.
+
+Choix de templates modernes.
+
+Prévisualisation instantanée.
+
+Export PDF.
+
+Historique et duplication des versions.
+
+Fonctionnalités IA
+Reformulation professionnelle du contenu.
+
+Personnalisation par poste ciblé.
+
+Amélioration de la clarté et de l’impact des bullet points.
+
+Génération de variantes de résumé.
+
+Extraction d’informations à partir d’un CV texte/PDF si tu ajoutes l’import de document, ce qui est cohérent avec les capacités de compréhension de documents de Gemini.
+
+Règles métier
+Ne jamais inventer une expérience ou une compétence.
+
+Signaler les champs manquants.
+
+Garder la possibilité de modifier manuellement tout texte généré.
+
+Limiter la longueur du CV selon le niveau d’expérience.
+
+Conserver les versions précédentes.
+
+Cahier des charges technique
+Stack recommandée
+Frontend : Next.js + React + Tailwind.
+
+Backend : NestJS ou FastAPI.
+
+Base de données : mySQL.
+
+Cache : Redis.
+
+Stockage : S3/Cloud Storage.
+
+PDF : Puppeteer.
+
+IA : Gemini API avec génération de texte et sorties JSON.
+
+API internes
+POST /auth/register
+
+POST /auth/login
+
+POST /cv/parse
+
+POST /cv/generate
+
+POST /cv/refine
+
+GET /cv/:id
+
+POST /cv/:id/export-pdf
+
+GET /templates
+
+POST /job-match/analyze
+
+Exemple de flux
+L’utilisateur remplit ses données.
+
+Il colle une offre d’emploi.
+
+Le backend envoie un prompt à Gemini.
+
+Gemini renvoie une structure JSON avec sections CV.
+
+Le backend valide le JSON.
+
+Le template transforme ces données en CV.
+
+L’utilisateur modifie et exporte en PDF.
+
+Exigences non fonctionnelles
+Temps de réponse acceptable pour une génération simple.
+
+Sécurité des données personnelles.
+
+Disponibilité élevée.
+
+Interface mobile-friendly.
+
+Internationalisation possible, notamment français et anglais.
+
+Traçabilité des générations.
+
+Structure des données
+json
+{
+  "identity": {
+    "fullName": "",
+    "email": "",
+    "phone": "",
+    "location": ""
+  },
+  "summary": "",
+  "skills": [],
+  "experience": [
+    {
+      "title": "",
+      "company": "",
+      "startDate": "",
+      "endDate": "",
+      "bullets": []
+    }
+  ],
+  "education": [],
+  "projects": [],
+  "certifications": []
+}
+Spécification IA
+Utiliser Gemini pour retourner du JSON strict, pas seulement du texte libre, afin de simplifier le rendu et la validation.
+
+Prévoir un prompt système qui interdit l’invention de données.
+
+Ajouter une étape de post-traitement pour vérifier que le JSON est complet.
+
+Prévoir un mode “adaptation à une offre” et un mode “CV standard”.
+
+Une base d’inspiration utile : les outils de CV IA existants demandent en général le texte du CV et l’offre d’emploi pour produire des suggestions personnalisées.
