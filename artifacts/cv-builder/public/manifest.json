@@ -1,0 +1,26 @@
+{
+  "name": "CV Builder",
+  "short_name": "CV Builder",
+  "description": "Créez un CV qui décroche le job, adapté à chaque offre.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f5f0",
+  "theme_color": "#0f3460",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "./assets/images/icon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/images/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
