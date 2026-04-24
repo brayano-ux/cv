@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { ai } from "@workspace/integrations-gemini-ai";
+import { openrouter } from "@workspace/integrations-openrouter-ai";
 import {
   GenerateCvBody,
   RefineCvSectionBody,
@@ -10,97 +10,57 @@ import {
 
 const router: IRouter = Router();
 
-const MODEL = "gemini-2.5-flash";
+const MODELS = [
+  "meta-llama/llama-3.3-70b-instruct:free",
+  "openrouter/free",
+];
+
+type ChatArgs = Parameters<typeof openrouter.chat.completions.create>[0];
+
+async function chatWithFallback(
+  args: Omit<ChatArgs, "model" | "stream">,
+  log: { warn: (...a: unknown[]) => void },
+): Promise<string> {
+  let lastErr: unknown = null;
+  for (const model of MODELS) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const completion = await openrouter.chat.completions.create({
+          ...args,
+          model,
+          stream: false,
+        });
+        const content = completion.choices[0]?.message?.content ?? "";
+        if (content.trim()) return content;
+        lastErr = new Error("empty response");
+        break;
+      } catch (err) {
+        lastErr = err;
+        const status = (err as { status?: number })?.status;
+        const transient =
+          status === 429 ||
+          status === 404 ||
+          status === 503 ||
+          (status !== undefined && status >= 500);
+        if (!transient) throw err;
+        log.warn({ model, status, attempt }, "model unavailable, retrying/falling back");
+        if (attempt === 0 && status === 429) {
+          await new Promise((r) => setTimeout(r, 1500));
+          continue;
+        }
+        break;
+      }
+    }
+  }
+  throw lastErr ?? new Error("All free models unavailable");
+}
 
 const SYSTEM_BASE = `You are a professional CV writing assistant. Your strict rules:
 - NEVER invent experiences, skills, dates, employers, certifications, or projects that are not in the provided profile.
 - You may rephrase, condense, reorder, prioritise, and translate.
 - Keep all factual data (dates, company names, degree names, locations) intact.
-- Output MUST be valid JSON conforming to the supplied schema (when JSON is requested).
+- Output MUST be valid JSON when JSON is requested — and ONLY JSON, no markdown, no commentary.
 - Quantify impact when possible using numbers ALREADY present in the user's content.`;
-
-const cvJsonSchema = {
-  type: "object",
-  properties: {
-    identity: {
-      type: "object",
-      properties: {
-        fullName: { type: "string" },
-        email: { type: "string" },
-        phone: { type: "string" },
-        location: { type: "string" },
-      },
-      required: ["fullName", "email", "phone", "location"],
-    },
-    title: { type: "string" },
-    summary: { type: "string" },
-    skills: { type: "array", items: { type: "string" } },
-    experience: {
-      type: "array",
-      items: {
-        type: "object",
-        properties: {
-          title: { type: "string" },
-          company: { type: "string" },
-          startDate: { type: "string" },
-          endDate: { type: "string" },
-          bullets: { type: "array", items: { type: "string" } },
-        },
-        required: ["title", "company", "startDate", "endDate", "bullets"],
-      },
-    },
-    education: {
-      type: "array",
-      items: {
-        type: "object",
-        properties: {
-          degree: { type: "string" },
-          institution: { type: "string" },
-          startDate: { type: "string" },
-          endDate: { type: "string" },
-          details: { type: "string" },
-        },
-        required: ["degree", "institution", "startDate", "endDate", "details"],
-      },
-    },
-    projects: {
-      type: "array",
-      items: {
-        type: "object",
-        properties: {
-          name: { type: "string" },
-          description: { type: "string" },
-          link: { type: "string" },
-        },
-        required: ["name", "description", "link"],
-      },
-    },
-    certifications: {
-      type: "array",
-      items: {
-        type: "object",
-        properties: {
-          name: { type: "string" },
-          issuer: { type: "string" },
-          year: { type: "string" },
-        },
-        required: ["name", "issuer", "year"],
-      },
-    },
-    languages: { type: "array", items: { type: "string" } },
-  },
-  required: [
-    "identity",
-    "title",
-    "summary",
-    "skills",
-    "experience",
-    "education",
-    "projects",
-    "certifications",
-    "languages",
-  ],
-};
 
 function stripPhoto<T extends { identity?: { photo?: string } }>(p: T): T {
   if (p && p.identity && p.identity.photo) {
@@ -109,6 +69,32 @@ function stripPhoto<T extends { identity?: { photo?: string } }>(p: T): T {
   }
   return p;
 }
+
+function extractJson(raw: string): unknown {
+  if (!raw) return {};
+  let s = raw.trim();
+  if (s.startsWith("```")) {
+    s = s.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "");
+  }
+  const first = s.indexOf("{");
+  const last = s.lastIndexOf("}");
+  if (first !== -1 && last !== -1 && last > first) {
+    s = s.slice(first, last + 1);
+  }
+  return JSON.parse(s);
+}
+
+const CV_SCHEMA_HINT = `{
+  "identity": { "fullName": string, "email": string, "phone": string, "location": string },
+  "title": string,
+  "summary": string,
+  "skills": string[],
+  "experience": [{ "title": string, "company": string, "startDate": string, "endDate": string, "bullets": string[] }],
+  "education": [{ "degree": string, "institution": string, "startDate": string, "endDate": string, "details": string }],
+  "projects": [{ "name": string, "description": string, "link": string }],
+  "certifications": [{ "name": string, "issuer": string, "year": string }],
+  "languages": string[]
+}`;
 
 router.post("/cv/generate", async (req, res) => {
   const parsed = GenerateCvBody.safeParse(req.body);
@@ -136,23 +122,26 @@ Rules reminder: do NOT invent any new experience, employer, school, or skill. On
 Source profile JSON:
 ${JSON.stringify(sourceProfile, null, 2)}
 
-Return STRICT JSON matching the schema. Keep arrays in the same order unless the job offer suggests prioritising specific skills/experiences. Bullets: 2-5 per role, action-verb led.`;
+Return STRICT JSON ONLY (no markdown fences, no commentary) matching this shape:
+${CV_SCHEMA_HINT}
+
+Bullets: 2-5 per role, action-verb led. All array fields must be present (use [] if empty). All string fields must be present (use "" if empty).`;
 
   try {
-    const response = await ai.models.generateContent({
-      model: MODEL,
-      contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-      config: {
-        systemInstruction: SYSTEM_BASE,
-        responseMimeType: "application/json",
-        responseSchema: cvJsonSchema as never,
-        maxOutputTokens: 8192,
+    const text = await chatWithFallback(
+      {
+        max_tokens: 8192,
+        messages: [
+          { role: "system", content: SYSTEM_BASE },
+          { role: "user", content: userPrompt },
+        ],
+        response_format: { type: "json_object" },
       },
-    });
-    const text = response.text ?? "{}";
-    const cv = JSON.parse(text);
+      req.log,
+    );
+    const cv = extractJson(text || "{}") as { identity?: Record<string, unknown> };
     if (profile.identity?.photo) {
-      cv.identity = { ...cv.identity, photo: profile.identity.photo };
+      cv.identity = { ...(cv.identity ?? {}), photo: profile.identity.photo };
     }
     return res.json(cv);
   } catch (err) {
@@ -191,15 +180,17 @@ ${content}
 Return ONLY the rewritten text, no preamble.`;
 
   try {
-    const response = await ai.models.generateContent({
-      model: MODEL,
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-      config: {
-        systemInstruction: SYSTEM_BASE,
-        maxOutputTokens: 8192,
+    const text = await chatWithFallback(
+      {
+        max_tokens: 8192,
+        messages: [
+          { role: "system", content: SYSTEM_BASE },
+          { role: "user", content: prompt },
+        ],
       },
-    });
-    return res.json({ result: (response.text ?? "").trim() });
+      req.log,
+    );
+    return res.json({ result: text.trim() });
   } catch (err) {
     req.log.error({ err }, "Failed to refine section");
     return res.status(500).json({ error: "Failed to refine section" });
@@ -226,20 +217,22 @@ Raw text:
 ${text}
 ---
 
-Return STRICT JSON matching the schema.`;
+Return STRICT JSON ONLY (no markdown fences, no commentary) matching this shape:
+${CV_SCHEMA_HINT}`;
 
   try {
-    const response = await ai.models.generateContent({
-      model: MODEL,
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-      config: {
-        systemInstruction: SYSTEM_BASE,
-        responseMimeType: "application/json",
-        responseSchema: cvJsonSchema as never,
-        maxOutputTokens: 8192,
+    const text = await chatWithFallback(
+      {
+        max_tokens: 8192,
+        messages: [
+          { role: "system", content: SYSTEM_BASE },
+          { role: "user", content: prompt },
+        ],
+        response_format: { type: "json_object" },
       },
-    });
-    return res.json(JSON.parse(response.text ?? "{}"));
+      req.log,
+    );
+    return res.json(extractJson(text || "{}"));
   } catch (err) {
     req.log.error({ err }, "Failed to import CV");
     return res.status(500).json({ error: "Failed to import CV" });
@@ -284,15 +277,17 @@ ${JSON.stringify(sourceProfile, null, 2)}
 Return ONLY the letter text.`;
 
   try {
-    const response = await ai.models.generateContent({
-      model: MODEL,
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-      config: {
-        systemInstruction: SYSTEM_BASE,
-        maxOutputTokens: 4096,
+    const text = await chatWithFallback(
+      {
+        max_tokens: 8192,
+        messages: [
+          { role: "system", content: SYSTEM_BASE },
+          { role: "user", content: prompt },
+        ],
       },
-    });
-    return res.json({ letter: (response.text ?? "").trim() });
+      req.log,
+    );
+    return res.json({ letter: text.trim() });
   } catch (err) {
     req.log.error({ err }, "Failed to generate cover letter");
     return res.status(500).json({ error: "Failed to generate cover letter" });
@@ -308,7 +303,14 @@ router.post("/job-match/analyze", async (req, res) => {
   const sourceProfile = stripPhoto(profile);
 
   const prompt = `Analyse how well the candidate's profile matches the job offer.
-Return JSON with: score (0-100), strengths (array of short phrases), gaps (array of short phrases — missing skills/experience), keywords (array of key terms from the offer that should appear in the CV), recommendation (one sentence).
+Return STRICT JSON ONLY (no markdown fences, no commentary) with exactly these fields:
+{
+  "score": integer 0-100,
+  "strengths": string[],
+  "gaps": string[],
+  "keywords": string[],
+  "recommendation": string
+}
 
 Profile:
 ${JSON.stringify(sourceProfile)}
@@ -316,30 +318,19 @@ ${JSON.stringify(sourceProfile)}
 Job offer:
 ${jobOffer}`;
 
-  const matchSchema = {
-    type: "object",
-    properties: {
-      score: { type: "integer" },
-      strengths: { type: "array", items: { type: "string" } },
-      gaps: { type: "array", items: { type: "string" } },
-      keywords: { type: "array", items: { type: "string" } },
-      recommendation: { type: "string" },
-    },
-    required: ["score", "strengths", "gaps", "keywords", "recommendation"],
-  };
-
   try {
-    const response = await ai.models.generateContent({
-      model: MODEL,
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-      config: {
-        systemInstruction: SYSTEM_BASE,
-        responseMimeType: "application/json",
-        responseSchema: matchSchema as never,
-        maxOutputTokens: 4096,
+    const text = await chatWithFallback(
+      {
+        max_tokens: 8192,
+        messages: [
+          { role: "system", content: SYSTEM_BASE },
+          { role: "user", content: prompt },
+        ],
+        response_format: { type: "json_object" },
       },
-    });
-    return res.json(JSON.parse(response.text ?? "{}"));
+      req.log,
+    );
+    return res.json(extractJson(text || "{}"));
   } catch (err) {
     req.log.error({ err }, "Failed to analyse match");
     return res.status(500).json({ error: "Failed to analyse match" });
