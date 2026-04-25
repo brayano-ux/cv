@@ -3,14 +3,13 @@ previewPath = "/"
 title = "CV Builder"
 version = "1.0.0"
 id = "artifacts/cv-builder"
-router = "expo-domain"
 
 [[integratedSkills]]
 name = "expo"
 version = "1.0.0"
 
 [[services]]
-ensurePreviewReachable = "/status"
+ensurePreviewReachable = "/"
 name = "expo"
 paths = [ "/" ]
 localPort = 21396
